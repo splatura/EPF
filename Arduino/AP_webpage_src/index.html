@@ -479,7 +479,7 @@
           document.getElementById('other-networks-caption').style.display = 'block';
         }
         knownNetworks.forEach((item, row) => {
-          appendWifiToTable("table-saved", item.name, item.open, item.rssi, true, item.pswd || '');
+          appendWifiToTable("table-saved", item.name, item.open, item.rssi, true, true);
         });
         otherNetworks.forEach((item, row) => {
           appendWifiToTable("table-others", item.name, item.open, item.rssi, true);
@@ -489,15 +489,15 @@
       }
     }
 
-    function appendWifiToTable(table, name, open, rssi, onClick, savedPswd) {
+    function appendWifiToTable(table, name, open, rssi, onClick, saved) {
       var newRow = document.createElement('tr');
       if (onClick) {
         newRow.onclick = function () {
           onClickItemTable(this);
         };
       }
-      if (savedPswd !== undefined && savedPswd !== '') {
-        newRow.setAttribute('data-pswd', savedPswd);
+      if (saved) {
+        newRow.setAttribute('data-saved', '1');
       }
       var th = document.createElement('th');
       var td = document.createElement('td');
@@ -534,14 +534,15 @@
       if (value) {
         document.getElementById('ssid').value = value;
         var passwordTag = document.getElementById('password');
-        var savedPswd = x.getAttribute('data-pswd');
-        if (savedPswd !== null) {
-          // Saved network: auto-fill password, focus on server field
-          passwordTag.value = savedPswd;
+        passwordTag.value = '';
+        if (x.getAttribute('data-saved') !== null) {
+          // Saved network: the frame keeps its password and uses it when
+          // this field is left empty, so focus on the server field
+          passwordTag.placeholder = 'Leave empty to use the saved password';
           document.getElementById('server').focus();
         } else {
-          // New network: clear password, focus on password field
-          passwordTag.value = '';
+          // New network: focus on the password field
+          passwordTag.placeholder = 'Enter your Wi-Fi password';
           passwordTag.focus();
         }
       }

@@ -71,7 +71,9 @@ def send(text, channel, values=None):
     except NotifyError:
         raise
     except requests.RequestException as error:
-        raise NotifyError('unreachable', str(error))
+        # Only the kind of failure: the text of a requests error quotes the
+        # URL, and Telegram's carries the bot token
+        raise NotifyError('unreachable', type(error).__name__)
 
 def bound_channels():
     """ The channels whose credentials have been proved to work """

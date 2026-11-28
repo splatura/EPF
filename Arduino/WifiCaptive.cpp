@@ -93,19 +93,9 @@ void WifiCaptive::setUpWebserver(AsyncWebServer &server, const IPAddress &localI
 				json+= "\"rssi\":\""+rssi+"\",";
 				json+= "\"open\":"+String(network.open == WIFI_AUTH_OPEN ? "true,": "false,");
                 json+= "\"saved\":"+String(network.saved ? "true": "false");
-				// Include password for saved networks
-				if (network.saved) {
-					String pswd = "";
-					for (int j = 0; j < WIFI_MAX_SAVED_CREDS; j++) {
-						if (_savedWifis[j].ssid == network.ssid) {
-							pswd = _savedWifis[j].pswd;
-							pswd.replace("\\","\\\\");
-							pswd.replace("\"","\\\"");
-							break;
-						}
-					}
-					json+= ",\"pswd\":\""+pswd+"\"";
-				}
+				// A saved network's password never leaves the frame: the portal is
+				// an open access point, so anyone nearby could read this list.
+				// /connect uses the stored one when the page sends none.
 				json+= "}";
 
 				size += 1;
@@ -117,7 +107,6 @@ void WifiCaptive::setUpWebserver(AsyncWebServer &server, const IPAddress &localI
 			}
 
             WiFi.scanDelete();
-			// Not echoed to serial: the list carries saved passwords in clear
 			Serial.println("Network list sent to the portal page");
 
 			if (WiFi.scanComplete() == -2){
@@ -134,6 +123,16 @@ void WifiCaptive::setUpWebserver(AsyncWebServer &server, const IPAddress &localI
 		String ssid = data["ssid"];
 		String pswd = data["pswd"];
         String api_server = data["server"];
+		// A saved network picked on the page arrives without a password (the
+		// page is never given it): use the stored one
+		if (pswd.isEmpty()) {
+			for (int j = 0; j < WIFI_MAX_SAVED_CREDS; j++) {
+				if (_savedWifis[j].ssid == ssid) {
+					pswd = _savedWifis[j].pswd;
+					break;
+				}
+			}
+		}
 		_ssid = ssid;
 		_password = pswd;
         _api_server = api_server;
